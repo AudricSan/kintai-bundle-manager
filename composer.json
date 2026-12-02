@@ -1,0 +1,38 @@
+{
+    "name": "kintai/bundle-manager",
+    "description": "Gestionnaire optionnel de bundles pour Kintai : marché, téléchargement et installation.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "ext-zip": "*",
+        "illuminate/console": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/support": "^13.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Kintai\\BundleManager\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Kintai\\BundleManager\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Kintai\\BundleManager\\BundleManagerServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
