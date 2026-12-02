@@ -130,7 +130,7 @@ final class BundleInstaller
         $zip = new ZipArchive;
 
         if ($zip->open($chemin) !== true) {
-            throw new InstallationRefusee("Archive illisible (zip attendu).");
+            throw new InstallationRefusee('Archive illisible (zip attendu).');
         }
 
         try {

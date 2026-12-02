@@ -7,6 +7,7 @@ namespace Kintai\BundleManager\Tests;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Kintai\BundleManager\BundleInstaller;
 use Kintai\BundleManager\InstallationRefusee;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
@@ -115,7 +116,7 @@ final class BundleInstallerTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('nomsDangereux')]
+    #[DataProvider('nomsDangereux')]
     public function test_les_entrees_dangereuses_sont_refusees_sans_rien_ecrire(string $nom): void
     {
         $zip = $this->zip(['bundle.json' => (string) json_encode($this->manifeste()), $nom => 'x']);
