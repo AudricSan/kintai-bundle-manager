@@ -47,3 +47,13 @@ KINTAI_APP_PATH=../Kintai-app ../Kintai-app/vendor/bin/phpunit
 ```
 
 (`KINTAI_APP_PATH` vaut par défaut `../Kintai-app`.)
+
+## Analyse statique
+
+PHPStan niveau 6, sans baseline (`phpstan.neon`), avec le binaire et larastan de l'application hôte. Depuis la racine du bundle :
+
+```
+KINTAI_APP_PATH=D:/audri/Xamp/htdocs/kintai-app ../kintai-app/vendor/bin/phpstan analyse -c phpstan.neon --no-progress --memory-limit=1G
+```
+
+Toute erreur doit être corrigée : ni baseline ni `@phpstan-ignore`.
