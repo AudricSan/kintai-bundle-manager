@@ -9,6 +9,8 @@ use Illuminate\Support\ServiceProvider;
 use Kintai\BundleManager\Commands\InstallCommand;
 use Kintai\BundleManager\Commands\MarketCommand;
 use Kintai\BundleManager\Commands\RemoveCommand;
+use Kintai\Contract\Administration\ActionAdmin;
+use Kintai\Contract\Administration\ActionsAdminBundles;
 use Kintai\Contract\PluginHost;
 
 /**
@@ -39,6 +41,19 @@ final class BundleManagerServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([MarketCommand::class, InstallCommand::class, RemoveCommand::class]);
+        }
+
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'bundle-manager');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'bundle-manager');
+        $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+
+        // Bouton sur l'écran des bundles de l'hôte, seulement si l'hôte expose ce point d'extension.
+        if ($this->app->bound(ActionsAdminBundles::class)) {
+            $this->app->make(ActionsAdminBundles::class)->ajouter(new ActionAdmin(
+                __('bundle-manager::marche.action'),
+                '/administration/marche',
+                'admin.bundles',
+            ));
         }
     }
 }

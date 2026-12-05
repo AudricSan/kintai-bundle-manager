@@ -32,6 +32,38 @@ final class BundleInstaller
     /** @throws InstallationRefusee */
     public function installerDepuisUrl(string $url, string $sha256): Manifest
     {
+        return $this->traiterUrl($url, $sha256, true);
+    }
+
+    /**
+     * Vérification à blanc : mêmes contrôles que l'installation, mais rien n'est installé ni modifié.
+     *
+     * @throws InstallationRefusee
+     */
+    public function tester(string $url, string $sha256): Manifest
+    {
+        return $this->traiterUrl($url, $sha256, false);
+    }
+
+    /** @throws InstallationRefusee */
+    public function installerDepuisArchive(string $zip, ?string $sha256 = null): Manifest
+    {
+        return $this->traiterArchive($zip, $sha256, true);
+    }
+
+    /**
+     * Vérification à blanc d'une archive locale (voir `tester`).
+     *
+     * @throws InstallationRefusee
+     */
+    public function testerArchive(string $zip, ?string $sha256 = null): Manifest
+    {
+        return $this->traiterArchive($zip, $sha256, false);
+    }
+
+    /** @throws InstallationRefusee */
+    private function traiterUrl(string $url, string $sha256, bool $installer): Manifest
+    {
         if (! str_starts_with(strtolower($url), 'https://')) {
             throw new InstallationRefusee('Seules les URL HTTPS sont acceptées.');
         }
@@ -59,14 +91,14 @@ final class BundleInstaller
         }
 
         try {
-            return $this->installerDepuisArchive($zip, $sha256);
+            return $this->traiterArchive($zip, $sha256, $installer);
         } finally {
             @unlink($zip);
         }
     }
 
     /** @throws InstallationRefusee */
-    public function installerDepuisArchive(string $zip, ?string $sha256 = null): Manifest
+    private function traiterArchive(string $zip, ?string $sha256, bool $installer): Manifest
     {
         if (! is_file($zip)) {
             throw new InstallationRefusee("Archive introuvable : {$zip}");
@@ -78,12 +110,14 @@ final class BundleInstaller
 
         $installation = rtrim($this->hote->dossierInstallation(), '/\\');
 
-        if (! is_dir($installation) && ! mkdir($installation, 0775, true) && ! is_dir($installation)) {
+        if ($installer && ! is_dir($installation) && ! mkdir($installation, 0775, true) && ! is_dir($installation)) {
             throw new InstallationRefusee("Dossier d'installation inaccessible : {$installation}");
         }
 
-        // Sur le même volume que la cible : l'échange final est un simple renommage. Dossier caché, ignoré par le noyau.
-        $staging = $installation.DIRECTORY_SEPARATOR.'.staging-'.bin2hex(random_bytes(6));
+        // Installation : sur le même volume que la cible (l'échange final est un simple renommage), dans un dossier
+        // caché ignoré par le noyau. Test à blanc : dossier temporaire du système, le dossier d'installation reste intact.
+        $base = $installer ? $installation : rtrim(sys_get_temp_dir(), '/\\');
+        $staging = $base.DIRECTORY_SEPARATOR.'.staging-'.bin2hex(random_bytes(6));
 
         try {
             $this->extraire($zip, $staging);
@@ -99,7 +133,9 @@ final class BundleInstaller
                 throw new InstallationRefusee("Bundle refusé par le noyau : {$raison}");
             }
 
-            $this->echanger($racine, $installation.DIRECTORY_SEPARATOR.$manifest->slug);
+            if ($installer) {
+                $this->echanger($racine, $installation.DIRECTORY_SEPARATOR.$manifest->slug);
+            }
 
             return $manifest;
         } finally {

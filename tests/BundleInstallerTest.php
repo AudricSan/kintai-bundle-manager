@@ -255,4 +255,66 @@ final class BundleInstallerTest extends TestCase
         $this->expectException(InstallationRefusee::class);
         $this->installateur()->desinstaller('../bundles');
     }
+
+    public function test_tester_renvoie_le_manifeste_sans_rien_toucher(): void
+    {
+        $zip = $this->zip(['bundle.json' => (string) json_encode($this->manifeste()), 'src/A.php' => '<?php']);
+        $contenu = (string) file_get_contents($zip);
+
+        $http = new HttpFactory;
+        $http->fake(['https://exemple.test/*' => $http::response($contenu, 200)]);
+
+        $manifest = $this->installateur($http)->tester('https://exemple.test/a.zip', (string) hash('sha256', $contenu));
+
+        $this->assertSame('exemple', $manifest->slug);
+        $this->assertSame(['.', '..'], scandir($this->installation), 'Rien créé, pas de .staging-* restant.');
+    }
+
+    public function test_tester_ne_modifie_pas_une_version_installee(): void
+    {
+        $this->installateur()->installerDepuisArchive($this->zip(['bundle.json' => (string) json_encode($this->manifeste())]));
+        $avant = (string) file_get_contents($this->installation.'/exemple/bundle.json');
+
+        $zip = $this->zip(['bundle.json' => (string) json_encode($this->manifeste('exemple', '2.0.0'))], 'v2.zip');
+        $manifest = $this->installateur()->testerArchive($zip);
+
+        $this->assertSame('2.0.0', $manifest->version);
+        $this->assertSame($avant, file_get_contents($this->installation.'/exemple/bundle.json'));
+        $this->assertSame(['.', '..', 'exemple'], scandir($this->installation));
+    }
+
+    public function test_tester_ne_cree_pas_le_dossier_d_installation(): void
+    {
+        $this->hote = new HoteFactice($this->travail.DIRECTORY_SEPARATOR.'absent');
+        $zip = $this->zip(['bundle.json' => (string) json_encode($this->manifeste())]);
+
+        $this->installateur()->testerArchive($zip);
+
+        $this->assertDirectoryDoesNotExist($this->travail.'/absent');
+    }
+
+    public function test_tester_refuse_une_mauvaise_empreinte(): void
+    {
+        $zip = $this->zip(['bundle.json' => (string) json_encode($this->manifeste())]);
+        $contenu = (string) file_get_contents($zip);
+        $http = new HttpFactory;
+        $http->fake(['https://exemple.test/*' => $http::response($contenu, 200)]);
+
+        $this->expectException(InstallationRefusee::class);
+
+        try {
+            $this->installateur($http)->tester('https://exemple.test/a.zip', str_repeat('0', 64));
+        } finally {
+            $this->assertSame(['.', '..'], scandir($this->installation));
+        }
+    }
+
+    public function test_tester_applique_l_avis_du_noyau(): void
+    {
+        $this->hote->refus = 'liste blanche';
+        $zip = $this->zip(['bundle.json' => (string) json_encode($this->manifeste())]);
+
+        $this->expectException(InstallationRefusee::class);
+        $this->installateur()->testerArchive($zip);
+    }
 }
