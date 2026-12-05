@@ -31,6 +31,21 @@ final class MarcheTest extends TestCase
         $this->assertNull((new Marche($http, 'https://registre.test/index.json'))->trouver('http-clair'));
     }
 
+    public function test_le_nom_est_lu_depuis_name_ou_nom_avec_repli_sur_le_slug(): void
+    {
+        $sha = str_repeat('b', 64);
+        $http = new HttpFactory;
+        $http->fake(['https://registre.test/index.json' => $http::response(['bundles' => [
+            ['slug' => 'a-name', 'name' => 'Depuis name', 'archive' => 'https://x.test/a.zip', 'sha256' => $sha],
+            ['slug' => 'b-nom', 'nom' => 'Depuis nom', 'name' => 'Ignoré', 'archive' => 'https://x.test/b.zip', 'sha256' => $sha],
+            ['slug' => 'c-rien', 'archive' => 'https://x.test/c.zip', 'sha256' => $sha],
+        ]], 200)]);
+
+        $noms = array_column((new Marche($http, 'https://registre.test/index.json'))->liste(), 'nom', 'slug');
+
+        $this->assertSame(['a-name' => 'Depuis name', 'b-nom' => 'Depuis nom', 'c-rien' => 'c-rien'], $noms);
+    }
+
     public function test_un_registre_non_https_ou_illisible_est_refuse(): void
     {
         $http = new HttpFactory;
