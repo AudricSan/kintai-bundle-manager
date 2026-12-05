@@ -60,7 +60,11 @@ final class Marche
 
             $entrees[] = [
                 'slug' => $slug,
-                'nom' => is_string($entree['nom'] ?? null) ? $entree['nom'] : $slug,
+                'nom' => match (true) {
+                    is_string($entree['nom'] ?? null) => $entree['nom'],
+                    is_string($entree['name'] ?? null) => $entree['name'],
+                    default => $slug,
+                },
                 'version' => is_string($entree['version'] ?? null) ? $entree['version'] : '?',
                 'archive' => $archive,
                 'sha256' => strtolower($sha),
