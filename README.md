@@ -22,6 +22,23 @@ Le service provider est découvert automatiquement. Variables : `KINTAI_BUNDLES_
 
 L'activation par organisation est celle du noyau : `php artisan kintai:bundles:activate {bundle} {organisation}`.
 
+## Écran web « marché »
+
+Page `/administration/marche` (routes `bundle-manager.marche`, `bundle-manager.marche.tester`,
+`bundle-manager.marche.installer`) : liste des bundles du registre (nom, identifiant, version, installé ou non, version
+installée) avec les boutons **Tester** (vérification à blanc : téléchargement, empreinte, archive, manifeste et avis du
+noyau, sans rien installer) et **Installer** / **Mettre à jour**. Après l'installation, l'activation par organisation se
+fait sur `/administration/bundles`.
+
+- Permission : `admin.bundles` en **rôle global** (middleware `can:admin.bundles`, revérifié par `Gate::authorize` dans chaque
+  action). Le middleware `permission:` de l'hôte n'est volontairement pas utilisé (trop large : n'importe quel périmètre).
+- Tester et Installer sont en **POST** uniquement (jeton CSRF) ; le slug de l'URL ne sert qu'à retrouver l'entrée du registre,
+  seuls son `archive` et son `sha256` sont utilisés.
+- Un bouton « Marché de bundles » est ajouté à `/administration/bundles` si l'hôte lie
+  `Kintai\Contract\Administration\ActionsAdminBundles`.
+- Dépendance à l'hôte : la vue utilise le layout `layouts.app` (`@component('layouts.app', ['titre' => ...])`) et la Gate
+  `admin.bundles`. Textes traduits en fr, en et ja (`resources/lang`).
+
 ## Registre
 
 ```json
